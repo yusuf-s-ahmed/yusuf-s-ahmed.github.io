@@ -143,3 +143,35 @@ updateActiveSection();
   window.addEventListener("scroll", scheduleReveals, { passive: true });
   window.addEventListener("resize", scheduleReveals);
 }
+
+// Ambient background: each red circle follows the pointer and scroll at its own depth.
+{
+  const blobs = [...document.querySelectorAll(".ambient .blob")];
+  const depths = [1, -0.7, 1.6, -1.1, 2.2];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (blobs.length && !reduceMotion.matches) {
+    let targetX = 0, targetY = 0, x = 0, y = 0, scroll = window.scrollY, running = false;
+    const tick = () => {
+      x += (targetX - x) * 0.12;
+      y += (targetY - y) * 0.12;
+      scroll += (window.scrollY - scroll) * 0.12;
+      blobs.forEach((blob, i) => {
+        const d = depths[i] ?? 1;
+        const sy = Math.min(scroll, 6000) * -0.08 * d;
+        blob.style.translate = `${(x * d).toFixed(1)}px ${(y * d + sy).toFixed(1)}px`;
+      });
+      const settled = Math.abs(targetX - x) < 0.1 && Math.abs(targetY - y) < 0.1 && Math.abs(window.scrollY - scroll) < 0.5;
+      if (settled) running = false; else window.requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (!running) { running = true; window.requestAnimationFrame(tick); }
+    };
+    window.addEventListener("pointermove", (event) => {
+      targetX = (event.clientX / window.innerWidth - 0.5) * 90;
+      targetY = (event.clientY / window.innerHeight - 0.5) * 90;
+      start();
+    }, { passive: true });
+    window.addEventListener("scroll", start, { passive: true });
+    start();
+  }
+}
